@@ -1,0 +1,1121 @@
+{
+  "info": {
+    "_postman_id": "d35af10e-2026-0704-9000-cadpessoas01",
+    "name": "Cadastro de Pessoas - API",
+    "description": "Testes da API do cadastro de pessoas. Executar as pastas em ordem (A1 a A8): os ids criados em A1 sao reaproveitados nas pastas seguintes via variaveis de colecao. Pre-requisitos: banco criado com database/01-schema.sql e servidor em http://localhost:9000. Cada requisicao valida o status esperado automaticamente (aba Tests).",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "base",
+      "value": "http://localhost:9000"
+    },
+    {
+      "key": "idPessoa",
+      "value": ""
+    },
+    {
+      "key": "idPessoa2",
+      "value": ""
+    },
+    {
+      "key": "idEnderecoP1",
+      "value": ""
+    },
+    {
+      "key": "idPessoaAcento",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "A1 - Fluxo principal",
+      "item": [
+        {
+          "name": "A1.1 Listar (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A1.2 Criar PF valida (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"52998224725\",\n  \"primeiroNome\": \"Maria\",\n  \"segundoNome\": \"Silva\",\n  \"enderecos\": [\n    {\n      \"cep\": \"01001-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.collectionVariables.set(\"idPessoa\", js.idPessoa);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A1.3 Criar PJ valida (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 2,\n  \"documento\": \"18609139000100\",\n  \"primeiroNome\": \"Acme Comercio LTDA\",\n  \"segundoNome\": \"Acme\",\n  \"enderecos\": [\n    {\n      \"cep\": \"20040-002\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.collectionVariables.set(\"idPessoa2\", js.idPessoa);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A1.4 Buscar por id (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/{{idPessoa}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"Tem endereco\", function () { pm.expect(js.enderecos.length).to.be.above(0); });",
+                  "pm.collectionVariables.set(\"idEnderecoP1\", js.enderecos[0].idEndereco);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A1.5 Atualizar nome e CEP (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/{{idPessoa}}",
+            "description": "dtregistro nao deve mudar em updates (conferir no banco).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"flNatureza\": 1, \"documento\": \"52998224725\", \"primeiroNome\": \"Maria\", \"segundoNome\": \"Silva Santos\", \"enderecos\": [ { \"idEndereco\": {{idEnderecoP1}}, \"cep\": \"01310-100\" } ]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A2 - Validacoes (400)",
+      "item": [
+        {
+          "name": "A2.1 Sem endereco (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"Joao\",\n  \"segundoNome\": \"Souza\",\n  \"enderecos\": []\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.2 CPF invalido (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"111.111.111-11\",\n  \"primeiroNome\": \"Teste\",\n  \"segundoNome\": \"Invalido\",\n  \"enderecos\": [\n    {\n      \"cep\": \"30140-071\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.3 CPF valido com natureza juridica (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 2,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"Empresa X\",\n  \"segundoNome\": \"Fantasia X\",\n  \"enderecos\": [\n    {\n      \"cep\": \"30140-071\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.4 Natureza inexistente (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 3,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"Teste\",\n  \"segundoNome\": \"Natureza\",\n  \"enderecos\": [\n    {\n      \"cep\": \"30140-071\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.5 Nome so com espacos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"   \",\n  \"segundoNome\": \"Souza\",\n  \"enderecos\": [\n    {\n      \"cep\": \"30140-071\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.6 Nome com 150 caracteres (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\",\n  \"segundoNome\": \"Souza\",\n  \"enderecos\": [\n    {\n      \"cep\": \"30140-071\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.7 CEP com 3 digitos (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"Joao\",\n  \"segundoNome\": \"Souza\",\n  \"enderecos\": [\n    {\n      \"cep\": \"123\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.8 CEP vazio e aceito (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"92889621405\",\n  \"primeiroNome\": \"Joao\",\n  \"segundoNome\": \"Souza\",\n  \"enderecos\": [\n    {\n      \"cep\": \"\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.9 dataRegistro enviada e ignorada (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "dtregistro e controlado pelo servidor (data do cadastro): o valor enviado nao e usado.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"06552770561\",\n  \"primeiroNome\": \"Ana\",\n  \"segundoNome\": \"Costa\",\n  \"dataRegistro\": \"2030-01-01\",\n  \"enderecos\": [\n    {\n      \"cep\": \"40020-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.10 Data malformada tambem ignorada (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"26654626567\",\n  \"primeiroNome\": \"Bruna\",\n  \"segundoNome\": \"Costa\",\n  \"dataRegistro\": \"2026-02-30\",\n  \"enderecos\": [\n    {\n      \"cep\": \"40020-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.11 Corpo nao-JSON (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "abc"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A2.12 Id nao numerico na rota (400)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/abc",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A3 - Duplicidade de documento (409)",
+      "item": [
+        {
+          "name": "A3.1 Documento repetido (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"52998224725\",\n  \"primeiroNome\": \"Outra\",\n  \"segundoNome\": \"Pessoa\",\n  \"enderecos\": [\n    {\n      \"cep\": \"01001-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3.2 Mesmo documento com mascara (409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "A comparacao e normalizada: formatacao diferente nao contorna a checagem.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"529.982.247-25\",\n  \"primeiroNome\": \"Outra\",\n  \"segundoNome\": \"Pessoa\",\n  \"enderecos\": [\n    {\n      \"cep\": \"01001-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3.3 Update para documento de outra pessoa (409)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/{{idPessoa2}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"52998224725\",\n  \"primeiroNome\": \"Acme\",\n  \"segundoNome\": \"Acme\",\n  \"enderecos\": [\n    {\n      \"cep\": \"20040-002\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 409\", function () { pm.response.to.have.status(409); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A3.4 Update mantendo o proprio documento (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/{{idPessoa2}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 2,\n  \"documento\": \"18609139000100\",\n  \"primeiroNome\": \"Acme Comercio LTDA\",\n  \"segundoNome\": \"Acme Nova\",\n  \"enderecos\": [\n    {\n      \"cep\": \"20040-002\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A4 - Nao encontrado e integridade",
+      "item": [
+        {
+          "name": "A4.1a Buscar id inexistente (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/999999",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A4.1b Excluir id inexistente (404)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base}}/pessoas/999999",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A4.2 Update com idEndereco de outra pessoa (400)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/{{idPessoa2}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"flNatureza\": 2, \"documento\": \"18609139000100\", \"primeiroNome\": \"Acme Comercio LTDA\", \"segundoNome\": \"Acme\", \"enderecos\": [ { \"idEndereco\": {{idEnderecoP1}}, \"cep\": \"20040-002\" } ]}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A4.3 Trocar natureza PJ para PF (200)",
+          "request": {
+            "method": "PUT",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/{{idPessoa2}}",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"82309843288\",\n  \"primeiroNome\": \"Antonio\",\n  \"segundoNome\": \"Almeida\",\n  \"enderecos\": [\n    {\n      \"cep\": \"20040-002\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A5 - Insert em lote",
+      "item": [
+        {
+          "name": "A5.1 Lote com 2 validos",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/lote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"60893483508\",\n    \"primeiroNome\": \"Carlos\",\n    \"segundoNome\": \"Lima\",\n    \"enderecos\": [\n      {\n        \"cep\": \"70040-902\"\n      }\n    ]\n  },\n  {\n    \"flNatureza\": 2,\n    \"documento\": \"58252062000170\",\n    \"primeiroNome\": \"Beta Servicos LTDA\",\n    \"segundoNome\": \"Beta\",\n    \"enderecos\": [\n      {\n        \"cep\": \"80010-000\"\n      }\n    ]\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"2 inseridos\", function () { pm.expect(js.inseridos).to.eql(2); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A5.2 Duplicado dentro do proprio lote",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/lote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"74932027613\",\n    \"primeiroNome\": \"Pedro\",\n    \"segundoNome\": \"Rocha\",\n    \"enderecos\": [\n      {\n        \"cep\": \"90010-150\"\n      }\n    ]\n  },\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"74932027613\",\n    \"primeiroNome\": \"Pedro Clone\",\n    \"segundoNome\": \"Rocha\",\n    \"enderecos\": [\n      {\n        \"cep\": \"90010-150\"\n      }\n    ]\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"1 inserido, 1 duplicado\", function () { pm.expect(js.inseridos).to.eql(1); pm.expect(js.duplicados).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A5.3 Duplicado contra o banco",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/lote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"52998224725\",\n    \"primeiroNome\": \"Maria\",\n    \"segundoNome\": \"Repetida\",\n    \"enderecos\": [\n      {\n        \"cep\": \"01001-000\"\n      }\n    ]\n  },\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"48928411025\",\n    \"primeiroNome\": \"Lucas\",\n    \"segundoNome\": \"Melo\",\n    \"enderecos\": [\n      {\n        \"cep\": \"60160-230\"\n      }\n    ]\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"1 inserido, 1 duplicado\", function () { pm.expect(js.inseridos).to.eql(1); pm.expect(js.duplicados).to.eql(1); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A5.4 Invalido no meio rejeita o lote (400)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/lote",
+            "description": "Nenhum registro do lote deve ser gravado.",
+            "body": {
+              "mode": "raw",
+              "raw": "[\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"36997920055\",\n    \"primeiroNome\": \"Rafael\",\n    \"segundoNome\": \"Nunes\",\n    \"enderecos\": [\n      {\n        \"cep\": \"01001-000\"\n      }\n    ]\n  },\n  {\n    \"flNatureza\": 1,\n    \"documento\": \"111.111.111-11\",\n    \"primeiroNome\": \"Invalido\",\n    \"segundoNome\": \"Invalido\",\n    \"enderecos\": [\n      {\n        \"cep\": \"01001-000\"\n      }\n    ]\n  }\n]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 400\", function () { pm.response.to.have.status(400); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A5.5 Lote vazio",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas/lote",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "[]"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"0 inseridos\", function () { pm.expect(js.inseridos).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A6 - Integracao ViaCEP",
+      "item": [
+        {
+          "name": "A6.1 Disparar integracao (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/integracao/cep",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"Processou pendentes\", function () { pm.expect(js.processados).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A6.2 Reexecutar sem pendentes (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/integracao/cep",
+            "description": "Falhas transitorias de rede permanecem pendentes e sao retentadas: se processados > 0, reenvie esta requisicao ate zerar."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"processados = 0\", function () { pm.expect(js.processados).to.eql(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A6.3 Criar pessoa com CEP inexistente (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "CEP bem formado porem inexistente: o formato e validado no cadastro; a existencia e verificada pela integracao.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"36997920055\",\n  \"primeiroNome\": \"Rafael\",\n  \"segundoNome\": \"Nunes\",\n  \"enderecos\": [\n    {\n      \"cep\": \"99999999\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A6.4 Integracao contabiliza a falha (200)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": "{{base}}/integracao/cep",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "var js = pm.response.json();",
+                  "pm.test(\"Processou o pendente\", function () { pm.expect(js.processados).to.be.above(0); });",
+                  "pm.test(\"Falha contabilizada\", function () { pm.expect(js.falha).to.be.above(0); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A6.5 Integracao presente no JSON da pessoa",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/{{idPessoa}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Tem bloco integracao\", function () { pm.expect(pm.response.text()).to.include(\"integracao\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A7 - Encoding",
+      "item": [
+        {
+          "name": "A7.1 Criar com nome acentuado (201)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{base}}/pessoas",
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"flNatureza\": 1,\n  \"documento\": \"46907211149\",\n  \"primeiroNome\": \"José\",\n  \"segundoNome\": \"da Conceição\",\n  \"enderecos\": [\n    {\n      \"cep\": \"01001-000\"\n    }\n  ]\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 201\", function () { pm.response.to.have.status(201); });",
+                  "var js = pm.response.json();",
+                  "pm.collectionVariables.set(\"idPessoaAcento\", js.idPessoa);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A7.2 Acentos intactos no retorno (200)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/{{idPessoaAcento}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });",
+                  "pm.test(\"Nome preservado\", function () { pm.expect(pm.response.text()).to.include(\"José\"); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "A8 - Exclusao (executar por ultimo)",
+      "item": [
+        {
+          "name": "A8.1 Excluir pessoa 1 (200)",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": "{{base}}/pessoas/{{idPessoa}}",
+            "description": "No banco, endereco e endereco_integracao da pessoa sao removidos em cascata."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 200\", function () { pm.response.to.have.status(200); });"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "A8.2 Buscar pessoa excluida (404)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": "{{base}}/pessoas/{{idPessoa}}",
+            "description": ""
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"Status 404\", function () { pm.response.to.have.status(404); });"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}
